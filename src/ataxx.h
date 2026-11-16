@@ -101,6 +101,7 @@ namespace Ataxx {
             return _stm?hash^zobrist::zobrist[128]:hash;
         }
         [[nodiscard]] u64 occ() const {return (cells[0]|cells[1])&0x7F7F7F7F7F7F7FULL;}
+        u64 empty() const {return occ()^0x7F7F7F7F7F7F7FULL;}
         [[nodiscard]] u64 sideOcc(const bool stm) const {return cells[stm]&0x7F7F7F7F7F7F7FULL;}
         [[nodiscard]] bool stm() const{return _stm;}
         void setFen(const std::string &fen="x5o/7/7/7/7/7/o5x x 0 1") {
@@ -242,9 +243,9 @@ namespace Ataxx {
     };
     namespace movegen {
         template <bool jmpMoves>
-        void genMoves(const Board &pos,Movelist &moves,const u64 opp) {
+        void genMoves(const Board &pos,Movelist &moves,const u64 opp,const u64 empty,const u64 us) {
             if constexpr (!jmpMoves) {
-                u64 dest=tables::neighbours(pos.sideOcc(pos.stm()))&~pos.sideOcc(!pos.stm());
+                u64 dest=tables::neighbours(us)&empty;
                 while (dest) {
                     const u8 idx=__builtin_ctzll(dest);
                     dest&=dest-1;
@@ -256,7 +257,7 @@ namespace Ataxx {
                 while (pieces) {
                     const u8 from=__builtin_ctzll(pieces);
                     pieces&=pieces-1;
-                    u64 dest=tables::MASKFAR[from]&0x7F7F7F7F7F7F7FULL&~pos.occ();
+                    u64 dest=tables::MASKFAR[from]&empty;
                     while (dest) {
                         const u8 idx=__builtin_ctzll(dest);
                         dest&=dest-1;
@@ -267,14 +268,16 @@ namespace Ataxx {
         }
         inline void legalMoves(const Board &pos,Movelist &moves) {
             const u64 opp=pos.sideOcc(!pos.stm());
-            genMoves<false>(pos,moves,opp);
-            genMoves<true>(pos,moves,opp);
+            const u64 empty=pos.empty();
+            const u64 us=pos.sideOcc(pos.stm());
+            genMoves<false>(pos,moves,opp,empty,us);
+            genMoves<true>(pos,moves,opp,empty,us);
         }
         template <bool jmpMoves>
-        u8 _countMoves(const Board &pos) {
+        u8 _countMoves(const Board &pos,const u64 opp,const u64 empty,const u64 us) {
             u8 moveCount=0;
             if constexpr (!jmpMoves) {
-                const u64 dest=tables::neighbours(pos.sideOcc(pos.stm()))&0x7F7F7F7F7F7F7FULL&~pos.sideOcc(!pos.stm());
+                const u64 dest=tables::neighbours(us)&empty;
                 moveCount+=__builtin_popcountll(dest);
             }
             else {
@@ -282,14 +285,17 @@ namespace Ataxx {
                 while (pieces) {
                     const u8 from=__builtin_ctzll(pieces);
                     pieces&=pieces-1;
-                    const u64 dest=tables::MASKFAR[from]&0x7F7F7F7F7F7F7FULL&~pos.occ();
+                    const u64 dest=tables::MASKFAR[from]&empty;
                     moveCount+=__builtin_popcountll(dest);
                 }
             }
             return moveCount;
         }
         inline u8 countMoves(const Board &pos) {
-            return _countMoves<false>(pos)+_countMoves<true>(pos);
+            const u64 opp=pos.sideOcc(!pos.stm());
+            const u64 empty=pos.empty();
+            const u64 us=pos.sideOcc(pos.stm());
+            return _countMoves<false>(pos,opp,empty,us)+_countMoves<true>(pos,opp,empty,us);
         }
     }
     namespace utils {
