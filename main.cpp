@@ -1,7 +1,20 @@
 #include "engine/uai.h"
+#include "perft/perft.h"
+#include "perft/perftTT.h"
 #include "src/ataxx.h"
 
+/*todo:
+ *-sprt match runner
+ *-endgame solver
+ *-base a-b solver for correctness
+ *-begin engine dev
+ */
+
+
+
+
 int main() {
-    Tungsten::uai();
+    runperfttt();
+    //Tungsten::uai();
     return 0;
 }

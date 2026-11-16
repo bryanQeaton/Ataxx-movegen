@@ -11,7 +11,7 @@ namespace Tungsten {
         auto moves=Ataxx::Movelist();
         Ataxx::movegen::legalMoves(pos,moves);
         std::uniform_int_distribution<int> dist(0,moves.size()-1);
-        std::cout<<"bestmove "<<Ataxx::utils::moveTostr(moves[dist(gen)])<<"\n"<<std::flush;
+        std::cout<<"info depth 0 cp 0 nodes 1 time 0\nbestmove "<<Ataxx::utils::moveTostr(moves[dist(gen)])<<"\n"<<std::flush;
     }
 }
 

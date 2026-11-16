@@ -71,7 +71,7 @@ inline uint64_t perftTT(Ataxx::Board &pos,const int depth) {
     entry->nodes=nodes;
     return nodes;
 }
-inline void runperft() {
+inline void runperfttt() {
     auto pos=Ataxx::Board();
     pos._debugPlace(0);
     pos._debugPlace(6,true);

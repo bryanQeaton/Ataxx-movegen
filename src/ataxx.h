@@ -54,23 +54,6 @@ namespace Ataxx {
             const u64 mid=(b&0xFEFEFEFEFEFEFEFEULL)>>1|b|(b&0x7F7F7F7F7F7F7F7FULL)<<1;
             return (mid<<8|mid|mid>>8)&~b&0x7F7F7F7F7F7F7FULL;
         }
-        // inline uint8_t d4Transforms(const uint8_t idx,const uint8_t n) {
-        //     const uint8_t x=(idx&7);
-        //     const uint8_t y=(idx>>3);
-        //     switch (n) {
-        //         case 0: {return y*8+x;}
-        //         case 1: {return x*8+(6-y);}
-        //         case 2: {return (6-y)*8+(6-x);}
-        //         case 3: {return (6-x)*8+y;}
-        //         case 4: {return (6-y)*8+x;}
-        //         case 5: {return y*8+(6-x);}
-        //         case 6: {return x*8+y;}
-        //         case 7: {return (6-x)*8+(6-y);}
-        //         default: {
-        //             return 63;
-        //         }
-        //     }
-        // }
     }
     class Move {
         u8 _from{};
@@ -103,13 +86,13 @@ namespace Ataxx {
         void _debugPlace(const u8 idx,const bool stm=false) {cells[stm]|=1ull<<idx;}
         [[nodiscard]] u64 hash() const {
             u64 hash{};
-            auto temp=cells[0];
+            auto temp=cells[0]&0x7F7F7F7F7F7F7FULL;
             while (temp) {
                 const uint8_t idx=__builtin_ctzll(temp);
                 temp&=temp-1;
                 hash^=zobrist::zobrist[idx];
             }
-            temp=cells[1];
+            temp=cells[1]&0x7F7F7F7F7F7F7FULL;
             while (temp) {
                 const uint8_t idx=__builtin_ctzll(temp);
                 temp&=temp-1;
@@ -203,8 +186,7 @@ namespace Ataxx {
             return fen;
         }
         void makeMove(const Move move) {
-            cells[_stm]^=1ull<<move.from();
-            cells[_stm]|=1ull<<move.to();
+            cells[_stm]^=1ull<<move.from()|1ull<<move.to();
             const u64 flips=move.captures(tables::MASKCLOSE[move.to()]);
             cells[_stm]|=flips;
             cells[!_stm]^=flips;
@@ -216,7 +198,7 @@ namespace Ataxx {
             cells[!_stm]|=flips;
             cells[_stm]^=flips;
             cells[_stm]^=1ull<<move.to();
-            cells[_stm]|=1ull<<move.from();
+            cells[_stm]^=1ull<<move.from();
         }
         Board(const std::string &fen="x5o/7/7/7/7/7/o5x x 0 1") {setFen(fen);}
         friend std::ostream &operator<<(std::ostream &os,const Board &pos) {
