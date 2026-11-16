@@ -1,6 +1,5 @@
 #ifndef ATAXX_ATAXX_H
 #define ATAXX_ATAXX_H
-#include <cstdint>
 #include <iosfwd>
 #include <iostream>
 #include <immintrin.h>
@@ -10,24 +9,6 @@ namespace Ataxx {
     using u32=uint64_t;
     using u16=uint16_t;
     using u8=uint8_t;
-    namespace Utils {
-        inline void bitView(const u64 n) {
-            for (int i=0;i<64;i++) {
-                if (i%8==0){std::cout<<"\n";}
-                if (n&1ull<<i){std::cout<<"1";}
-                else{std::cout<<"0";}
-            }
-        }
-        inline std::string printNum(const u64 n) {
-            std::string num=std::to_string(n);
-            int c=1;
-            for (int i=static_cast<int>(num.size())-1;i>0;i--) {
-                if (c%3==0){num.insert(num.begin()+i,',');}
-                c++;
-            }
-            return num;
-        }
-    }
     namespace zobrist {
         constexpr u64 zobrist[129]={
             16897820444671774157ULL,13404073877236354975ULL,8590767671267434841ULL,13190510044376467060ULL,11767080589088035672ULL,11756713033010553130ULL,12495449823460033667ULL,990151838476928748ULL,12791616382354445263ULL,
@@ -113,33 +94,13 @@ namespace Ataxx {
         }
         Move()=default;
     };
-    class MovePacked {
-        u32 data{};
-    public:
-        void setTo(const u8 idx){data|=idx;}
-        void setFrom(const u8 idx){data|=idx<<6;}
-        void setCaptures(const u64 opp,const u64 mask) {data|=_pext_u64(opp,mask)<<12;}
-        [[nodiscard]] u8 to() const{return data&0x003F;}
-        [[nodiscard]] u8 from() const{return (data&0xFC0)>>6;}
-        [[nodiscard]] u64 captures(const u64 mask) const {return _pdep_u64(data>>12,mask);}
-        MovePacked(const u8 from,const u8 to) {
-            setFrom(from);
-            setTo(to);
-        }
-        MovePacked(const u8 from,const u8 to,const u64 opp,const u64 mask) {
-            setFrom(from);
-            setTo(to);
-            setCaptures(opp,mask);
-        }
-        MovePacked()=default;
-    };
     class Board {
         u64 cells[2]{};
         bool _stm{};
         u8 halfMoveNumber{};
         u16 fullMoveNumber{};
     public:
-        void _debugPlace(const int idx,const bool stm=false) {cells[stm]|=1ull<<idx;}
+        void _debugPlace(const u8 idx,const bool stm=false) {cells[stm]|=1ull<<idx;}
         [[nodiscard]] u64 hash() const {
             u64 hash{};
             auto temp=cells[0];
@@ -159,9 +120,9 @@ namespace Ataxx {
         [[nodiscard]] u64 occ() const {return (cells[0]|cells[1])&0x7F7F7F7F7F7F7FULL;}
         [[nodiscard]] u64 sideOcc(const bool stm) const {return cells[stm]&0x7F7F7F7F7F7F7FULL;}
         [[nodiscard]] bool stm() const{return _stm;}
-        void setFen(const std::string &fen) {
-            int idx=0;
-            int stage=0;
+        void setFen(const std::string &fen="x5o/7/7/7/7/7/o5x x 0 1") {
+            u8 idx=0;
+            u8 stage=0;
             bool stage2done=false;
             for (int i=0;i<fen.size();i++) {
                 auto c=fen[i];
@@ -189,7 +150,7 @@ namespace Ataxx {
                 }
                 else if (stage==2&&!stage2done) {
                     std::string num;
-                    int offset=0;
+                    u8 offset=0;
                     while (i+offset<fen.size()) {
                         if (fen[i+offset]==' '){break;}
                         num.push_back(fen[i+offset]);
@@ -200,7 +161,7 @@ namespace Ataxx {
                 }
                 else if (stage==3) {
                     std::string num;
-                    int offset=0;
+                    u8 offset=0;
                     while (i+offset<fen.size()) {
                         if (fen[i+offset]==' '){break;}
                         num.push_back(fen[i+offset]);
@@ -213,22 +174,22 @@ namespace Ataxx {
         }
         [[nodiscard]] std::string getFen() const {
             std::string fen{};
-            int empties=0;
+            uint8_t empties=0;
             for (int i=0;i<55;i++) {
                 if (i%8==7) {
-                    if (empties) {fen.push_back(empties+'0');}
+                    if (empties) {fen.push_back(static_cast<char>(empties+'0'));}
                     fen.push_back('/');
                     empties=0;
                     continue;
                 }
                 if (cells[0]&1ull<<i) {
-                    if (empties) {fen.push_back(empties+'0');}
+                    if (empties) {fen.push_back(static_cast<char>(empties+'0'));}
                     fen.push_back('x');
                     empties=0;
                     continue;
                 }
                 if (cells[1]&1ull<<i) {
-                    if (empties) {fen.push_back(empties+'0');}
+                    if (empties) {fen.push_back(static_cast<char>(empties+'0'));}
                     fen.push_back('o');
                     empties=0;
                     continue;
@@ -257,6 +218,7 @@ namespace Ataxx {
             cells[_stm]^=1ull<<move.to();
             cells[_stm]|=1ull<<move.from();
         }
+        Board(const std::string &fen="x5o/7/7/7/7/7/o5x x 0 1") {setFen(fen);}
         friend std::ostream &operator<<(std::ostream &os,const Board &pos) {
             for (int i=0;i<56;i++) {
                 if (i%8==0&&i){os<<"\n";}
@@ -280,8 +242,12 @@ namespace Ataxx {
     };
     class Movelist {
         Move moves[256]{};
-        int _size=0;
+        u8 _size=0;
     public:
+        auto begin(){return std::begin(moves);}
+        auto end(){return &moves[_size];}
+        [[nodiscard]] auto begin() const {return std::begin(moves);}
+        [[nodiscard]] auto end() const {return &moves[_size];}
         [[nodiscard]] size_t size() const{return _size;}
         [[nodiscard]] bool empty() const{return _size==0;}
         void add(const Move move) {
@@ -342,6 +308,54 @@ namespace Ataxx {
         }
         inline u8 countMoves(const Board &pos) {
             return _countMoves<false>(pos)+_countMoves<true>(pos);
+        }
+    }
+    namespace utils {
+        inline void bitView(const u64 n) {
+            for (int i=0;i<64;i++) {
+                if (i%8==0){std::cout<<"\n";}
+                if (n&1ull<<i){std::cout<<"1";}
+                else{std::cout<<"0";}
+            }
+        }
+        inline std::string printNum(const u64 n) {
+            std::string num=std::to_string(n);
+            u8 c=1;
+            for (int i=static_cast<int>(num.size())-1;i>0;i--) {
+                if (c%3==0){num.insert(num.begin()+i,',');}
+                c++;
+            }
+            return num;
+        }
+        inline std::string squareName(const int idx) {
+            constexpr char files[7]={'a','b','c','d','e','f','g'};
+            const uint8_t x=(idx&7);
+            const uint8_t y=6-(idx>>3);
+            std::string r{};
+            r.push_back(files[x]);
+            r+=std::to_string(y+1);
+            return r;
+        }
+        inline int squareIdx(const std::string &sqr) {
+            const uint8_t x=sqr[0]-'a';
+            const uint8_t y=sqr[1]-'0';
+            return x+(7-y)*8;
+        }
+        inline Move strToMove(const Board &pos,const std::string &move) {
+            if (move.size()==2) {
+                uint8_t to=squareIdx(move);
+                return {55,to,pos.sideOcc(!pos.stm()),tables::MASKCLOSE[to]};
+            }
+            if (move.size()==4) {
+                uint8_t from=squareIdx(move.substr(0,2));
+                uint8_t to=squareIdx(move.substr(2,2));
+                return {from,to,pos.sideOcc(!pos.stm()),tables::MASKCLOSE[to]};
+            }
+            return {};
+        }
+        inline std::string moveTostr(const Move move) {
+            if (move.from()==55){return squareName(move.to());}
+            return squareName(move.from())+squareName(move.to());
         }
     }
 }

@@ -34,8 +34,8 @@ public:
     }
     void clear() {
         for (auto &bucket:table) {
-            for (int i=0;i<4;i++) {
-                bucket.entries[i]=Entry();
+            for (auto &entry:bucket.entries) {
+                entry=Entry();
             }
         }
     }
@@ -83,7 +83,7 @@ inline void runperft() {
         uint64_t nodes=perftTT(pos,d);
         auto t1=std::chrono::high_resolution_clock::now();
         int time=std::chrono::duration_cast<std::chrono::milliseconds>(t1-t0).count();
-        std::cout<<"Depth "<<d<<" nodes "<<Ataxx::Utils::printNum(nodes)<<" time "<<time<<"ms nps "<<Ataxx::Utils::printNum(nodes/(time?time:1)*(time?1000:1))<<"\n";
+        std::cout<<"Depth "<<d<<" nodes "<<Ataxx::utils::printNum(nodes)<<" time "<<time<<"ms nps "<<Ataxx::utils::printNum(nodes/(time?time:1)*(time?1000:1))<<"\n";
     }
 }
 

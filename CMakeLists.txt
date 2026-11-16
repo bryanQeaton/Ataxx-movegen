@@ -12,4 +12,6 @@ add_executable(Ataxx main.cpp
         perft/perftTT.h
         engine/uai.h
         engine/root.h
+        engine/globals.h
+        engine/constants.h
 )

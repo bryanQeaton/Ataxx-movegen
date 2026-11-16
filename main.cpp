@@ -1,11 +1,7 @@
+#include "engine/uai.h"
 #include "src/ataxx.h"
 
 int main() {
-    auto pos=Ataxx::Board();
-
-    pos.setFen("x5o/7/7/7/7/7/o5x x 0 1");
-    std::cout<<pos;
-
-
+    Tungsten::uai();
     return 0;
 }

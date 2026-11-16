@@ -1,6 +1,19 @@
 #ifndef ATAXX_ROOT_H
 #define ATAXX_ROOT_H
+#include <random>
+#include "../src/ataxx.h"
 
+
+namespace Tungsten {
+
+    inline void root(const Ataxx::Board &pos,const int timeLimitInternal,const int depthLimitInternal,const int nodeLimitInternal,const bool verbose=true) {
+        std::mt19937_64 gen(std::random_device{}());
+        auto moves=Ataxx::Movelist();
+        Ataxx::movegen::legalMoves(pos,moves);
+        std::uniform_int_distribution<int> dist(0,moves.size()-1);
+        std::cout<<"bestmove "<<Ataxx::utils::moveTostr(moves[dist(gen)])<<"\n"<<std::flush;
+    }
+}
 
 
 
