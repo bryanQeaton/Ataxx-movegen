@@ -2,6 +2,7 @@
 #define ATAXX_ATAXX_H
 #include <iosfwd>
 #include <iostream>
+#include <immintrin.h>
 
 namespace Ataxx {
     using u64=uint64_t;

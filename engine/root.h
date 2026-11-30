@@ -24,8 +24,8 @@ namespace Tungsten {
             std::cout<<"bestmove 0000\n"<<std::flush;
             return;
         }
-        std::uniform_int_distribution<int> dist(0,moves.size()-1);
-        std::cout<<"info depth 0 cp 0 nodes 1 time 0\nbestmove "<<Ataxx::utils::moveTostr(moves[dist(gen)])<<"\n"<<std::flush;
+        std::uniform_int_distribution<int> dist(0,INT_MAX);
+        std::cout<<"info depth 0 cp 0 nodes 1 time 0\nbestmove "<<Ataxx::utils::moveTostr(moves[dist(gen)%moves.size()])<<"\n"<<std::flush;
     }
 }
 
