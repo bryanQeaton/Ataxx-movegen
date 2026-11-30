@@ -1,5 +1,5 @@
 #include "engine/uai.h"
-#include "perft/perft.h"
+#include "search.h"
 #include "perft/perftTT.h"
 #include "src/ataxx.h"
 
@@ -14,7 +14,7 @@
 
 
 int main() {
-    runperfttt();
-    //Tungsten::uai();
+    //runperfttt();
+    Tungsten::uai();
     return 0;
 }

@@ -2,11 +2,10 @@
 #define ATAXX_ATAXX_H
 #include <iosfwd>
 #include <iostream>
-#include <immintrin.h>
 
 namespace Ataxx {
     using u64=uint64_t;
-    using u32=uint64_t;
+    using u32=uint32_t;
     using u16=uint16_t;
     using u8=uint8_t;
     namespace zobrist {
@@ -30,6 +29,7 @@ namespace Ataxx {
         };
     }
     namespace tables {
+        constexpr u64 BOARDAREA=0x7F7F7F7F7F7F7FULL;
         constexpr u64 MASKCLOSE[64]={
             0x0000000000000302ULL,0x0000000000000705ULL,0x0000000000000E0AULL,0x0000000000001C14ULL,0x0000000000003828ULL,0x0000000000007050ULL,0x000000000000E0A0ULL,0x000000000000C040ULL,
             0x0000000000030203ULL,0x0000000000070507ULL,0x00000000000E0A0EULL,0x00000000001C141CULL,0x0000000000382838ULL,0x0000000000705070ULL,0x0000000000E0A0E0ULL,0x0000000000C040C0ULL,
@@ -54,6 +54,7 @@ namespace Ataxx {
             const u64 mid=(b&0xFEFEFEFEFEFEFEFEULL)>>1|b|(b&0x7F7F7F7F7F7F7F7FULL)<<1;
             return (mid<<8|mid|mid>>8)&~b&0x7F7F7F7F7F7F7FULL;
         }
+        
     }
     class Move {
         u8 _from{};
@@ -70,10 +71,10 @@ namespace Ataxx {
             setFrom(from);
             setTo(to);
         }
-        Move(const u8 from,const u8 to,const u64 opp,const u64 mask) {
+        Move(const u8 from,const u8 to,const u64 opp) {
             setFrom(from);
             setTo(to);
-            setCaptures(opp,mask);
+            setCaptures(opp,tables::MASKCLOSE[to]);
         }
         Move()=default;
     };
@@ -86,13 +87,13 @@ namespace Ataxx {
         void _debugPlace(const u8 idx,const bool stm=false) {cells[stm]|=1ull<<idx;}
         [[nodiscard]] u64 hash() const {
             u64 hash{};
-            auto temp=cells[0]&0x7F7F7F7F7F7F7FULL;
+            auto temp=cells[0]&tables::BOARDAREA;
             while (temp) {
                 const uint8_t idx=__builtin_ctzll(temp);
                 temp&=temp-1;
                 hash^=zobrist::zobrist[idx];
             }
-            temp=cells[1]&0x7F7F7F7F7F7F7FULL;
+            temp=cells[1]&tables::BOARDAREA;
             while (temp) {
                 const uint8_t idx=__builtin_ctzll(temp);
                 temp&=temp-1;
@@ -100,13 +101,17 @@ namespace Ataxx {
             }
             return _stm?hash^zobrist::zobrist[128]:hash;
         }
-        [[nodiscard]] u64 occ() const {return (cells[0]|cells[1])&0x7F7F7F7F7F7F7FULL;}
-        u64 empty() const {return occ()^0x7F7F7F7F7F7F7FULL;}
-        [[nodiscard]] u64 sideOcc(const bool stm) const {return cells[stm]&0x7F7F7F7F7F7F7FULL;}
+        [[nodiscard]] int sideCount(const bool side) const {return __builtin_popcountll(cells[side]&tables::BOARDAREA);}
+        [[nodiscard]] int count() const {return sideCount(_stm)-sideCount(!_stm);}
+        [[nodiscard]] u64 occ() const {return (cells[0]|cells[1])&tables::BOARDAREA;}
+        [[nodiscard]] u64 empty() const {return occ()^tables::BOARDAREA;}
+        [[nodiscard]] u64 sideOcc(const bool stm) const {return cells[stm]&tables::BOARDAREA;}
         [[nodiscard]] bool stm() const{return _stm;}
         void setFen(const std::string &fen="x5o/7/7/7/7/7/o5x x 0 1") {
             u8 idx=0;
             u8 stage=0;
+            cells[0]=0ull;
+            cells[1]=0ull;
             bool stage2done=false;
             for (int i=0;i<fen.size();i++) {
                 auto c=fen[i];
@@ -211,8 +216,8 @@ namespace Ataxx {
                 else{os<<"_ ";}
             }
             os<<"\n=============\n";
-            const int p1c=__builtin_popcountll(pos.sideOcc(false));
-            const int p2c=__builtin_popcountll(pos.sideOcc(true));
+            const int p1c=pos.sideCount(false);
+            const int p2c=pos.sideCount(true);
             os<<p1c;
             if (p1c<=9){os<<" ";}
             os<<"   X|O   ";
@@ -249,7 +254,7 @@ namespace Ataxx {
                 while (dest) {
                     const u8 idx=__builtin_ctzll(dest);
                     dest&=dest-1;
-                    moves.add(Move(55,idx,opp,tables::MASKCLOSE[idx]));
+                    moves.add(Move(55,idx,opp));
                 }
             }
             else {
@@ -261,7 +266,7 @@ namespace Ataxx {
                     while (dest) {
                         const u8 idx=__builtin_ctzll(dest);
                         dest&=dest-1;
-                        moves.add(Move(from,idx,opp,tables::MASKCLOSE[idx]));
+                        moves.add(Move(from,idx,opp));
                     }
                 }
             }
@@ -332,12 +337,12 @@ namespace Ataxx {
         inline Move strToMove(const Board &pos,const std::string &move) {
             if (move.size()==2) {
                 uint8_t to=squareIdx(move);
-                return {55,to,pos.sideOcc(!pos.stm()),tables::MASKCLOSE[to]};
+                return {55,to,pos.sideOcc(!pos.stm())};
             }
             if (move.size()==4) {
                 uint8_t from=squareIdx(move.substr(0,2));
                 uint8_t to=squareIdx(move.substr(2,2));
-                return {from,to,pos.sideOcc(!pos.stm()),tables::MASKCLOSE[to]};
+                return {from,to,pos.sideOcc(!pos.stm())};
             }
             return {};
         }

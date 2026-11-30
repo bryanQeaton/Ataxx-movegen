@@ -14,4 +14,7 @@ add_executable(Ataxx main.cpp
         engine/root.h
         engine/globals.h
         engine/constants.h
+        search.h
+        endgameSolver/endgamesolver.h
+        endgameSolver/endgamedatagen.h
 )
