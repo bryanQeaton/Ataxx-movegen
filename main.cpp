@@ -1,5 +1,5 @@
 #include "engine/uai.h"
-#include "search.h"
+#include "engine/search.h"
 #include "perft/perftTT.h"
 #include "src/ataxx.h"
 

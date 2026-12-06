@@ -8,6 +8,7 @@ namespace Ataxx {
     using u64=uint64_t;
     using u32=uint32_t;
     using u16=uint16_t;
+    using i16=int16_t;
     using u8=uint8_t;
     namespace zobrist {
         constexpr u64 zobrist[129]={
@@ -61,13 +62,21 @@ namespace Ataxx {
         u8 _from{};
         u8 _to{};
         u8 _captures{};
+        i16 _score{};
     public:
+        void setScore(const i16 n){_score=n;}
         void setTo(const u8 idx){_to=idx;}
         void setFrom(const u8 idx){_from=idx;}
         void setCaptures(const u64 opp,const u64 mask) {_captures=_pext_u64(opp,mask);}
+        [[nodiscard]] i16 score() const {return _score;}
         [[nodiscard]] u8 to() const{return _to;}
         [[nodiscard]] u8 from() const{return _from;}
         [[nodiscard]] u64 captures(const u64 mask) const {return _pdep_u64(_captures,mask);}
+        [[nodiscard]] u8 getCaptures() const {return _captures;}
+        bool operator==(const Move &move) const {
+            return this->to()==move.to()&&this->from()==move.from()&&this->_captures==move._captures;
+        };
+
         Move(const u8 from,const u8 to) {
             setFrom(from);
             setTo(to);
@@ -82,8 +91,8 @@ namespace Ataxx {
     class Board {
         u64 cells[2]{};
         bool _stm{};
-        u8 halfMoveNumber{};
-        u16 fullMoveNumber{};
+        u8 _halfMoveNumber{};
+        u16 _fullMoveNumber{};
     public:
         void _debugPlace(const u8 idx,const bool stm=false) {cells[stm]|=1ull<<idx;}
         [[nodiscard]] u64 hash() const {
@@ -102,6 +111,8 @@ namespace Ataxx {
             }
             return _stm?hash^zobrist::zobrist[128]:hash;
         }
+        [[nodiscard]] int fullMoveNumber() const {return _fullMoveNumber;}
+        [[nodiscard]] int halfMoveNumber() const {return _halfMoveNumber;}
         [[nodiscard]] int sideCount(const bool side) const {return __builtin_popcountll(cells[side]&tables::BOARDAREA);}
         [[nodiscard]] int count() const {return sideCount(_stm)-sideCount(!_stm);}
         [[nodiscard]] u64 occ() const {return (cells[0]|cells[1])&tables::BOARDAREA;}
@@ -147,7 +158,7 @@ namespace Ataxx {
                         offset++;
                     }
                     stage2done=true;
-                    halfMoveNumber=std::stoi(num);
+                    _halfMoveNumber=std::stoi(num);
                 }
                 else if (stage==3) {
                     std::string num;
@@ -157,7 +168,7 @@ namespace Ataxx {
                         num.push_back(fen[i+offset]);
                         offset++;
                     }
-                    fullMoveNumber=std::stoi(num);
+                    _fullMoveNumber=std::stoi(num);
                     break;
                 }
             }
@@ -189,15 +200,18 @@ namespace Ataxx {
             fen.push_back(' ');
             if (_stm){fen.push_back('o');}
             else{fen.push_back('x');}
-            fen+=" "+std::to_string(halfMoveNumber)+" "+std::to_string(fullMoveNumber);
+            fen+=" "+std::to_string(_halfMoveNumber)+" "+std::to_string(_fullMoveNumber);
             return fen;
         }
         void makeMove(const Move move) {
+            _halfMoveNumber++;
+            _fullMoveNumber+=_stm;
             cells[_stm]^=1ull<<move.from()|1ull<<move.to();
             const u64 flips=move.captures(tables::MASKCLOSE[move.to()]);
             cells[_stm]|=flips;
             cells[!_stm]^=flips;
             _stm=!_stm;
+
         }
         void unmakeMove(const Move move) {
             const u64 flips=move.captures(tables::MASKCLOSE[move.to()]);
@@ -206,6 +220,9 @@ namespace Ataxx {
             cells[_stm]^=flips;
             cells[_stm]^=1ull<<move.to();
             cells[_stm]^=1ull<<move.from();
+            _halfMoveNumber--;
+            _fullMoveNumber-=_stm;
+
         }
         Board(const std::string &fen="x5o/7/7/7/7/7/o5x x 0 1") {setFen(fen);}
         friend std::ostream &operator<<(std::ostream &os,const Board &pos) {
@@ -246,6 +263,7 @@ namespace Ataxx {
         void pop() {_size--;}
         void clear() {_size=0;}
         const Move &operator[](const u8 idx) const {return moves[idx];}
+        Move &operator[](const u8 idx) {return moves[idx];}
     };
     namespace movegen {
         template <bool jmpMoves>

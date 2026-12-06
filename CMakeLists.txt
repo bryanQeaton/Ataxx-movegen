@@ -8,13 +8,13 @@ set(CMAKE_EXE_LINKER_FLAGS "-static")
 
 add_executable(Ataxx main.cpp
         src/ataxx.h
-        perft/perft.h
-        perft/perftTT.h
         engine/uai.h
         engine/root.h
         engine/globals.h
         engine/constants.h
-        search.h
-        endgameSolver/endgamesolver.h
-        endgameSolver/endgamedatagen.h
+        engine/search.h
+        engine/eval.h
+        engine/timer.h
+        engine/tt.h
+        engine/movesort.h
 )

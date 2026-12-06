@@ -33,11 +33,9 @@ namespace Tungsten {
         std::string line;
         bool running=true;
         while (running) {
-            //std::getline(std::cin, line);
             if (!std::getline(std::cin, line)) { std::cerr << "EOF\n"; break; }
-            std::cerr << "<< " << line << "\n";
-            // ... handle command ...
-            std::cerr << ">> done\n";
+            //std::cerr << "<< " << line << "\n";
+            //std::cerr << ">> done\n";
             const auto command=chunker(line);
             if (command[0]=="quit") {
                 stopFlag.store(true);
@@ -74,6 +72,7 @@ namespace Tungsten {
             if (command[0]=="uainewgame") {
                 stopFlag.store(true);
                 if (searchThread.joinable()){searchThread.join();}
+                tt.clear();
                 //clear data from tt and other tables
             }
             if (command[0]=="go") {
@@ -86,6 +85,7 @@ namespace Tungsten {
                 int binc=0;
                 int depthLimit=MAXPLY;
                 int nodeLimit=0;
+                int timeLimit=0;
                 bool movetime=false;
                 for (int i=0;i<command.size()-1;i++) {
                     if (command[i]=="wtime") {wtime=std::stoi(command[i+1]);}

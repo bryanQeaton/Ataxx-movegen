@@ -28,7 +28,6 @@ namespace Tungsten {
     };
     inline std::atomic stopFlag{false};
     inline std::thread searchThread;
-    inline int timeLimit=0;
 
     inline auto globalPos=Ataxx::Board();
     inline GlobalState globalState{};
